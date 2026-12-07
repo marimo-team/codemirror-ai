@@ -1,5 +1,6 @@
 import { EditorSelection } from "@codemirror/state";
 import type { Command, EditorView } from "@codemirror/view";
+import { inlineEditRequest } from "./request.js";
 import {
   completionState,
   setInputFocus,
@@ -55,6 +56,7 @@ export const showAiEditInput: Command = (view: EditorView) => {
 
 /** Command to close the input prompt */
 export const closeAiEditInput: Command = (view: EditorView) => {
+  view.plugin(inlineEditRequest)?.cancel();
   view.dispatch({
     effects: [
       showInput.of({ show: false, lineFrom: 0, lineTo: 0 }),
