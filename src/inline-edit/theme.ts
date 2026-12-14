@@ -161,7 +161,7 @@ export const aiTheme = EditorView.baseTheme({
     },
   },
   ".cm-ai-loading-container": {
-    display: "flex",
+    "&:not([hidden])": { display: "flex" },
     alignItems: "center",
     padding: "0 8px",
   },

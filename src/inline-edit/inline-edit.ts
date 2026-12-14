@@ -1,6 +1,7 @@
 import { type EditorState, type Extension, Prec, type Range, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, keymap } from "@codemirror/view";
 import { acceptAiEdit, rejectAiEdit, showAiEditInput } from "./commands.js";
+import { inlineEditRequest } from "./request.js";
 import {
   type AiOptions,
   completionState,
@@ -134,36 +135,38 @@ export const newCodeDecoration = EditorView.decorations.of((view) => {
 });
 
 /** Decoration for the input prompt */
-export const inputPromptDecoration = EditorView.decorations.compute([inputState], (state) => {
-  const inputStateValue = state.field(inputState);
-  const options = state.facet(optionsFacet);
-  const decorations: Array<Range<Decoration>> = [];
+export const inputPromptDecoration: Extension = [
+  inlineEditRequest,
+  EditorView.decorations.compute([inputState, loadingState], (state) => {
+    const inputStateValue = state.field(inputState);
+    const decorations: Array<Range<Decoration>> = [];
 
-  if (inputStateValue.show) {
-    const lineStart = inputStateValue.lineFrom;
-    const lineEnd = inputStateValue.lineTo;
+    if (inputStateValue.show) {
+      const lineStart = inputStateValue.lineFrom;
+      const lineEnd = inputStateValue.lineTo;
 
-    // Iterate in whole lines, but get the pos of each line's first
-    // character for each, because that's what ranges want.
-    for (let line = lineStart; line <= lineEnd; line++) {
-      const pos = state.doc.line(line).from;
-      decorations.push(Decoration.line({ class: "cm-ai-selection" }).range(pos));
+      // Iterate in whole lines, but get the pos of each line's first
+      // character for each, because that's what ranges want.
+      for (let line = lineStart; line <= lineEnd; line++) {
+        const pos = state.doc.line(line).from;
+        decorations.push(Decoration.line({ class: "cm-ai-selection" }).range(pos));
 
-      // This needs to be interleaved because CodeMirror wants
-      // the decorations sorted
-      if (line === lineStart) {
-        decorations.push(
-          Decoration.widget({
-            widget: new InputWidget(options.prompt),
-            side: -1,
-          }).range(pos),
-        );
+        // This needs to be interleaved because CodeMirror wants
+        // the decorations sorted
+        if (line === lineStart) {
+          decorations.push(
+            Decoration.widget({
+              widget: new InputWidget(state.field(loadingState)),
+              side: -1,
+            }).range(pos),
+          );
+        }
       }
     }
-  }
 
-  return Decoration.set(decorations);
-});
+    return Decoration.set(decorations);
+  }),
+];
 
 /**
  * Decoration highlighting old code with red
